@@ -20,13 +20,17 @@ public class Tele extends OpMode {
     public static double P = 0.01;
     public static double I = 0;
     public static double D = 0;
-    public static double targetHoodPosition = 0;
 
     public static double shooterP = 0.001;
     public static double shooterI = 0;
     public static double shooterD = 0;
     public static double shooterFeedforward = 0.0;
     public static double targetShooterVelocity = 0;
+
+    private double targetHoodPosition = 0;
+
+    private boolean dpadUpPrev = false;
+    private boolean dpadDownPrev = false;
 
     @Override
     public void init() {
@@ -51,6 +55,8 @@ public class Tele extends OpMode {
 
         shooter.flMotor.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         shooter.hoodMotor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
+
+        targetHoodPosition = shooter.flMotor.getCurrentPosition();
     }
 
     @Override
@@ -59,19 +65,30 @@ public class Tele extends OpMode {
         intake.Collect(gamepad2);
         intake.Transfer(gamepad2);
 
+        if (gamepad2.dpad_up && !dpadUpPrev) {
+            targetHoodPosition += 1;
+        }
+        if (gamepad2.dpad_down && !dpadDownPrev) {
+            targetHoodPosition -= 1;
+        }
+
+        dpadUpPrev = gamepad2.dpad_up;
+        dpadDownPrev = gamepad2.dpad_down;
+
         shooter.p = P;
         shooter.i = I;
         shooter.d = D;
         shooter.setTargetHoodPosition(targetHoodPosition);
         shooter.updateHood();
-
+        /*
         shooter.shooterP = shooterP;
         shooter.shooterI = shooterI;
         shooter.shooterD = shooterD;
         shooter.shooterFeedforward = shooterFeedforward;
         shooter.setTargetShooterVelocity(targetShooterVelocity);
         shooter.updateShooterVelocity();
-
+        */
+        shooter.setPower(gamepad2.right_trigger);
         shooter.sendDashboardData();
 
         telemetry.addData("Hood Pos", shooter.flMotor.getCurrentPosition());

@@ -24,10 +24,10 @@ public class Chassis {
         this.bl = bl;
         this.br = br;
 
-        fl.setDirection(DcMotor.Direction.FORWARD);
-        fr.setDirection(DcMotor.Direction.REVERSE);
-        bl.setDirection(DcMotor.Direction.FORWARD);
-        br.setDirection(DcMotor.Direction.REVERSE);
+        fl.setDirection(DcMotor.Direction.REVERSE);
+        fr.setDirection(DcMotor.Direction.FORWARD);
+        bl.setDirection(DcMotor.Direction.REVERSE);
+        br.setDirection(DcMotor.Direction.FORWARD);
 
         /* imu = hardwareMap.get(IMU.class, "imu");
         IMU imu = hardwareMap.get(IMU.class, "imu");
@@ -62,7 +62,7 @@ public class Chassis {
             rightBackPower  /= max;
         }
 
-        float brake = gamepad1.left_trigger;
+        float brake = 1 - gamepad1.left_trigger;
 
         leftFrontPower  *= brake;
         rightFrontPower *= brake;
