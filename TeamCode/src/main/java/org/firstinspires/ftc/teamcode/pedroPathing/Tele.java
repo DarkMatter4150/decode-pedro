@@ -1,126 +1,83 @@
 package org.firstinspires.ftc.teamcode.pedroPathing;
 
-
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 
-
-
-@TeleOp()
+@Config
+@TeleOp
 public class Tele extends OpMode {
-    private DcMotor leftFrontDrive, leftBackDrive, rightFrontDrive, rightBackDrive;
-    private DcMotor shooter;
-    private CRServo leftFeeder, rightFeeder;
 
+    public Chassis chassis;
+    public Shooter shooter;
+    public Intake intake;
 
-    private final ElapsedTime feederTimer = new ElapsedTime(); // Servo Feed Time
+    public static double P = 0.01;
+    public static double I = 0;
+    public static double D = 0;
+    public static double targetHoodPosition = 0;
 
-    private static final double FEEDING_DURATION = 1.5; // Desired feeding Duration (in seconds)
+    public static double shooterP = 0.001;
+    public static double shooterI = 0;
+    public static double shooterD = 0;
+    public static double shooterFeedforward = 0.0;
+    public static double targetShooterVelocity = 0;
 
     @Override
     public void init() {
-        leftFrontDrive = hardwareMap.get(DcMotor.class, "fl");
-        leftBackDrive = hardwareMap.get(DcMotor.class, "bl");
-        rightFrontDrive = hardwareMap.get(DcMotor.class, "fr");
-        rightBackDrive = hardwareMap.get(DcMotor.class, "br");
-        shooter = hardwareMap.get(DcMotor.class, "launcher");
-        rightFeeder = hardwareMap.get(CRServo.class, "right_feeder");
-        leftFeeder = hardwareMap.get(CRServo.class, "left_feeder");
+        chassis = new Chassis(
+                hardwareMap.get(DcMotor.class, "fl"),
+                hardwareMap.get(DcMotor.class, "fr"),
+                hardwareMap.get(DcMotor.class, "bl"),
+                hardwareMap.get(DcMotor.class, "br")
+        );
 
-        shooter.setDirection(DcMotor.Direction.FORWARD);
+        intake = new Intake(
+                hardwareMap.get(DcMotor.class, "it"),
+                hardwareMap.get(CRServo.class, "leftfeeder"),
+                hardwareMap.get(CRServo.class, "rightfeeder")
+        );
 
-        rightFeeder.setDirection(DcMotorSimple.Direction.REVERSE);
-        leftFeeder.setDirection(DcMotorSimple.Direction.FORWARD);
+        shooter = new Shooter(
+                hardwareMap.get(DcMotorEx.class, "sh"),
+                hardwareMap.get(DcMotorEx.class, "hood"),
+                hardwareMap.get(DcMotorEx.class, "fl")
+        );
 
-        leftFrontDrive.setDirection(DcMotor.Direction.REVERSE);
-        leftBackDrive.setDirection(DcMotor.Direction.REVERSE);
-        rightFrontDrive.setDirection(DcMotor.Direction.FORWARD);
-        rightBackDrive.setDirection(DcMotor.Direction.FORWARD);
-
+        shooter.flMotor.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+        shooter.hoodMotor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
     }
-/**/
+
     @Override
     public void loop() {
-        rightFeeder.setPower(0);
-        leftFeeder.setPower(0);
-        double axial   = -gamepad1.left_stick_x; // X changed from lateral to axial
-        double lateral =  gamepad1.left_stick_y; // y changed from axial to lateral. FIXES: SPIN/ CORRECT DRIVING
-        double yaw     = gamepad1.right_stick_x;
-        boolean longShot = false;
-        boolean feedingActive = false;
-        double shooterPower;
+        chassis.Drive(gamepad1);
+        intake.Collect(gamepad2);
+        intake.Transfer(gamepad2);
 
+        shooter.p = P;
+        shooter.i = I;
+        shooter.d = D;
+        shooter.setTargetHoodPosition(targetHoodPosition);
+        shooter.updateHood();
 
-        double leftFrontPower  = axial + lateral + yaw;
-        double rightFrontPower = axial - lateral - yaw;
-        double leftBackPower   = axial - lateral + yaw;
-        double rightBackPower  = axial + lateral - yaw;
+        shooter.shooterP = shooterP;
+        shooter.shooterI = shooterI;
+        shooter.shooterD = shooterD;
+        shooter.shooterFeedforward = shooterFeedforward;
+        shooter.setTargetShooterVelocity(targetShooterVelocity);
+        shooter.updateShooterVelocity();
 
-        double max = Math.max(Math.abs(axial) + Math.abs(lateral) + Math.abs(yaw), 1);
+        shooter.sendDashboardData();
 
-//        double max = Math.max(Math.max(Math.abs(leftFrontPower), Math.abs(rightFrontPower)),
-//                Math.max(Math.abs(leftBackPower), Math.abs(rightBackPower)));
-
-
-        if (max > 1.0) {
-            leftFrontPower  /= max;
-            rightFrontPower /= max;
-            leftBackPower   /= max;
-            rightBackPower  /= max;
-        }
-
-        leftFrontDrive.setPower(leftFrontPower);
-        rightFrontDrive.setPower(rightFrontPower);
-        leftBackDrive.setPower(leftBackPower);
-        rightBackDrive.setPower(rightBackPower);
-
-        // Left Bumper Init Feeders
-        if (gamepad1.left_bumper) {
-            feederTimer.reset(); // Start Timing
-            feedingActive = true;
-        }
-
-        // Run feeders while active and within duration
-        if (feedingActive && feederTimer.seconds() < FEEDING_DURATION) {
-            rightFeeder.setPower(1);
-            leftFeeder.setPower(1);
-
-        // Stop feeder while left bumper is not pressed
-        } else {
-            rightFeeder.setPower(0);
-            leftFeeder.setPower(0);
-            feedingActive = false;
-
-        }
-
-        // Toggle longShot
-        if (gamepad1.x) {
-            longShot = true;
-        }
-
-        // Shooter: trigger activates, X toggles power level
-        if (gamepad1.right_trigger > 0.1) {
-            shooterPower = longShot ? 0.8 : 0.5;
-        } else {
-            shooterPower = 0.0;
-        }
-        shooter.setPower(shooterPower);
-
-        telemetry.addData("LF", leftFrontPower);
-        telemetry.addData("RF", rightFrontPower);
-        telemetry.addData("LB", leftBackPower);
-        telemetry.addData("RB", rightBackPower);
-        telemetry.addData("Long Shot Mode", longShot);
-
-        telemetry.addData("Feeding Active", feedingActive);
-        if (feedingActive) {
-            telemetry.addData("Time Remaining", "%.1f seconds",
-                    FEEDING_DURATION - feederTimer.seconds());
-        }
+        telemetry.addData("Hood Pos", shooter.flMotor.getCurrentPosition());
+        telemetry.addData("Target Pos", targetHoodPosition);
+        telemetry.addData("Shooter Velocity", shooter.shooter.getVelocity());
+        telemetry.addData("Target Shooter Velocity", targetShooterVelocity);
         telemetry.update();
     }
 }
