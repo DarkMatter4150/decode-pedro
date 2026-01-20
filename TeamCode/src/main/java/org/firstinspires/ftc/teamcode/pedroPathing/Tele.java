@@ -65,10 +65,10 @@ public class Tele extends OpMode {
         intake.Collect(gamepad2);
         intake.Transfer(gamepad2);
 
-        if (gamepad2.dpad_up && !dpadUpPrev) {
+        if (gamepad2.dpad_down && !dpadDownPrev) {
             targetHoodPosition += 1;
         }
-        if (gamepad2.dpad_down && !dpadDownPrev) {
+        if (gamepad2.dpad_up && !dpadUpPrev) {
             targetHoodPosition -= 1;
         }
 

@@ -61,7 +61,7 @@ public class Shooter {
     }
 
     public void setPower(double power) {
-        shooter.setPower(power);
+        shooter.setPower(-power);
     }
 
     public void sendDashboardData() {
