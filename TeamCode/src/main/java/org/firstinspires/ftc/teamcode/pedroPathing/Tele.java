@@ -16,21 +16,18 @@ public class Tele extends OpMode {
     public Chassis chassis;
     public Shooter shooter;
     public Intake intake;
-
-    public static double P = 0.01;
+    public static double P = 0.002;
     public static double I = 0;
-    public static double D = 0;
+    public static double D = 0.0001;
+    public static double hoodTarget = 0;
+    public static double hoodFF = 0;
+    public static double vP = 0.002;
+    public static double vI = 0;
+    public static double vD = 0.0001;
+    public static double targetVelocity = 0;
+    public static double vFF = 0;
 
-    public static double shooterP = 0.001;
-    public static double shooterI = 0;
-    public static double shooterD = 0;
-    public static double shooterFeedforward = 0.0;
-    public static double targetShooterVelocity = 0;
-
-    private double targetHoodPosition = 0;
-
-    private boolean dpadUpPrev = false;
-    private boolean dpadDownPrev = false;
+    private final FtcDashboard dashboard = FtcDashboard.getInstance();
 
     @Override
     public void init() {
@@ -49,52 +46,74 @@ public class Tele extends OpMode {
 
         shooter = new Shooter(
                 hardwareMap.get(DcMotorEx.class, "sh"),
+                hardwareMap.get(DcMotorEx.class, "sh2"),
                 hardwareMap.get(DcMotorEx.class, "hood"),
-                hardwareMap.get(DcMotorEx.class, "fl")
+                hardwareMap.get(DcMotorEx.class, "fl"),
+                hardwareMap.get(DcMotorEx.class, "sh")
         );
 
-        shooter.flMotor.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        shooter.hoodMotor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
-
-        targetHoodPosition = shooter.flMotor.getCurrentPosition();
+        hoodTarget = shooter.getHoodPosition();
     }
 
     @Override
     public void loop() {
-        chassis.Drive(gamepad1);
-        intake.Collect(gamepad2);
-        intake.Transfer(gamepad2);
 
-        if (gamepad2.dpad_down && !dpadDownPrev) {
-            targetHoodPosition += 1;
-        }
-        if (gamepad2.dpad_up && !dpadUpPrev) {
-            targetHoodPosition -= 1;
+
+        if (gamepad2.y) {
+            shooter.setPos(0);  // Position 0
+        } else if (gamepad2.x) {
+            shooter.setPos(1);  // Position 1000
+        } else if (gamepad2.b) {
+            shooter.setPos(2);  // Position 2000
+        } else if (gamepad2.a) {
+            shooter.setPos(3);  // Position 3000
         }
 
-        dpadUpPrev = gamepad2.dpad_up;
-        dpadDownPrev = gamepad2.dpad_down;
+        if (gamepad2.dpad_up) {
+            hoodTarget += 10;
+        } else if (gamepad2.dpad_down) {
+            hoodTarget -= 10;
+        }
+
+        hoodTarget = shooter.getTargetHoodPosition();
+
 
         shooter.p = P;
         shooter.i = I;
         shooter.d = D;
-        shooter.setTargetHoodPosition(targetHoodPosition);
-        shooter.updateHood();
+        shooter.feedforward = hoodFF;
         /*
-        shooter.shooterP = shooterP;
-        shooter.shooterI = shooterI;
-        shooter.shooterD = shooterD;
-        shooter.shooterFeedforward = shooterFeedforward;
-        shooter.setTargetShooterVelocity(targetShooterVelocity);
-        shooter.updateShooterVelocity();
+        shooter.vP = vP;
+        shooter.vI = vI;
+        shooter.vD = vD;
+        shooter.vFeedforward = vFF;
         */
-        shooter.setPower(gamepad2.right_trigger);
-        shooter.sendDashboardData();
 
-        telemetry.addData("Hood Pos", shooter.flMotor.getCurrentPosition());
-        telemetry.addData("Target Pos", targetHoodPosition);
-        telemetry.addData("Shooter Velocity", shooter.shooter.getVelocity());
-        telemetry.addData("Target Shooter Velocity", targetShooterVelocity);
+        shooter.setTargetHoodPosition(hoodTarget);
+        //shooter.setTargetVelocity(targetVelocity);
+
+        shooter.updateHood();
+        shooter.setShooterPower(Math.min(gamepad2.right_trigger * (12.0 / hardwareMap.voltageSensor.iterator().next().getVoltage()), 1.0));
+
+        //shooter.updateVelocity();
+        chassis.Drive(gamepad1);
+        intake.Collect(gamepad1);
+        intake.Transfer(gamepad2);
+
+        // Send dashboard telemetry
+        TelemetryPacket packet = new TelemetryPacket();
+        packet.put("Hood Target", shooter.getTargetHoodPosition());
+        packet.put("Hood Position", shooter.getHoodPosition());
+        //packet.put("Shooter Target Velocity", shooter.getTargetVelocity());
+        //packet.put("Shooter Velocity", shooter.getVelocity());
+        dashboard.sendTelemetryPacket(packet);
+
+        // Send driver station telemetry
+        telemetry.addData("Hood Pos", shooter.getHoodPosition());
+        telemetry.addData("Hood Target", shooter.getTargetHoodPosition());
+        telemetry.addData("Shooter Power", Math.min(gamepad2.right_trigger * (12.0 / hardwareMap.voltageSensor.iterator().next().getVoltage()), 1.0));
+        //telemetry.addData("Shooter Vel", shooter.getVelocity());
+        //telemetry.addData("Target Vel", shooter.getTargetVelocity());
         telemetry.update();
     }
 }

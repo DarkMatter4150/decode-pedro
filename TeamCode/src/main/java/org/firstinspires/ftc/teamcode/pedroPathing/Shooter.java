@@ -1,38 +1,77 @@
 package org.firstinspires.ftc.teamcode.pedroPathing;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 public class Shooter {
 
     public final DcMotorEx shooter;
+    public final DcMotorEx shooter2;
     public final DcMotorEx hoodMotor;
     public final DcMotorEx flMotor;
+    public final DcMotorEx brMotor;
 
-    private final FtcDashboard dashboard = FtcDashboard.getInstance();
-    private PID hPID = new PID(0, 0, 0);
-    private PID shooterVelocityPID = new PID(0, 0, 0);
+    private PID hPID = new PID(0.002, 0, 0.0001);
+    private PID vPID = new PID(0, 0, 0);
 
-    public double p = 0.005;
+    public double p = 0;
     public double i = 0;
-    public double d = 0.1;
-    public double feedforward = 0.0;
+    public double d = 0;
+    public double feedforward = 0;
+
+    public double vP = 0;
+    public double vI = 0;
+    public double vD = 0;
+    public double vFeedforward = 0;
+
     private double targetHoodPosition = 0;
+    private double targetVelocity = 0;
 
-    public double shooterP = 0;
-    public double shooterI = 0;
-    public double shooterD = 0;
-    public double shooterFeedforward = 0.0;
-    private double targetShooterVelocity = 0;
+    // Preset positions array
+    private double[] presetPositions = {0, 1000, 2000, 2500};
 
-    public Shooter(DcMotorEx shooterMotor, DcMotorEx hoodMotor, DcMotorEx flMotor) {
+    public Shooter(DcMotorEx shooterMotor, DcMotorEx shooterMotor2, DcMotorEx hoodMotor, DcMotorEx flMotor, DcMotorEx br) {
         this.shooter = shooterMotor;
+        this.shooter2 = shooterMotor2;
         this.hoodMotor = hoodMotor;
         this.flMotor = flMotor;
-        this.shooter.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        this.flMotor.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        this.hoodMotor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
+        this.brMotor = br;
+        shooter.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+        shooter2.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+        hoodMotor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
+        hoodMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        flMotor.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+    }
+
+    public void setPos(int index) {
+        if (index >= 0 && index < presetPositions.length) {
+            targetHoodPosition = presetPositions[index];
+        }
+    }
+
+    public void setTargetHoodPosition(double target) {
+        targetHoodPosition = target;
+    }
+
+    public void setTargetVelocity(double target) {
+        targetVelocity = target;
+    }
+
+    public double getTargetHoodPosition() {
+        return targetHoodPosition;
+    }
+
+    public double getHoodPosition() {
+        return flMotor.getCurrentPosition();
+    }
+
+    public double getTargetVelocity() {
+        return targetVelocity;
+    }
+
+    public double getVelocity() {
+        // (ticks per second)
+        return brMotor.getVelocity();
     }
 
     public void updateHood() {
@@ -43,41 +82,23 @@ public class Shooter {
         hoodMotor.setPower(totalPower);
     }
 
-    public void setTargetHoodPosition(double targetPosition) {
-        this.targetHoodPosition = targetPosition;
-    }
-
-    public void updateShooterVelocity() {
-        shooterVelocityPID.setPID(shooterP, shooterI, shooterD);
-        double currentVelocity = shooter.getVelocity();
-        double pidPower = shooterVelocityPID.Calculate(targetShooterVelocity, currentVelocity);
-        double totalPower = pidPower + shooterFeedforward;
+    public void updateVelocity() {
+        vPID.setPID(vP, vI, vD);
+        double currentVelocity = getVelocity();
+        double pidPower = vPID.Calculate(targetVelocity, currentVelocity);
+        double totalPower = pidPower + vFeedforward;
         totalPower = Math.max(-1, Math.min(1, totalPower));
         shooter.setPower(totalPower);
+        shooter2.setPower(totalPower);
     }
 
-    public void setTargetShooterVelocity(double velocity) {
-        this.targetShooterVelocity = velocity;
+    public void stopShooter() {
+        shooter.setPower(0);
+        shooter2.setPower(0);
     }
 
-    public void setPower(double power) {
-        shooter.setPower(-power);
-    }
-
-    public void sendDashboardData() {
-        TelemetryPacket packet = new TelemetryPacket();
-        packet.put("Hood Position", flMotor.getCurrentPosition());
-        packet.put("Hood Target Position", targetHoodPosition);
-        packet.put("PID P", p);
-        packet.put("PID I", i);
-        packet.put("PID D", d);
-        packet.put("Feedforward", feedforward);
-        packet.put("Shooter Velocity", shooter.getVelocity());
-        packet.put("Shooter Target Velocity", targetShooterVelocity);
-        packet.put("Shooter PID P", shooterP);
-        packet.put("Shooter PID I", shooterI);
-        packet.put("Shooter PID D", shooterD);
-        packet.put("Shooter Feedforward", shooterFeedforward);
-        dashboard.sendTelemetryPacket(packet);
+    public void setShooterPower(double p){
+        shooter.setPower(-p);
+        shooter2.setPower(-p);
     }
 }

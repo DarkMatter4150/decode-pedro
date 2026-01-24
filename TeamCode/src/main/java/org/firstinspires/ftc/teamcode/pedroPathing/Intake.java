@@ -14,7 +14,7 @@ public class Intake {
         //todo, ensure directions are correct
     }
     public void Collect(Gamepad gamepad2){
-        intake.setPower(gamepad2.left_stick_y);
+        intake.setPower(- gamepad2.right_trigger);
     }
     public void Transfer(Gamepad gamepad2){
 
