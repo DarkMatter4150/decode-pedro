@@ -36,27 +36,11 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-/*
- * This OpMode illustrates the concept of driving a path based on time.
- * The code is structured as a LinearOpMode
- *
- * The code assumes that you do NOT have encoders on the wheels,
- *   otherwise you would use: RobotAutoDriveByEncoder;
- *
- *   The desired path in this example is:
- *   - Drive forward for 3 seconds
- *   - Spin right for 1.3 seconds
- *   - Drive Backward for 1 Second
- *
- *  The code is written in a simple form with no optimizations.
- *  However, there are several ways that this type of sequence could be streamlined,
- *
- * Use Android Studio to Copy this Class, and Paste it into your team's code folder with a new name.
- * Remove or comment out the @Disabled line to add this OpMode to the Driver Station OpMode list
- */
+
 
 @Autonomous(name="Robot: Auto Drive By Time", group="Robot")
 
@@ -64,10 +48,10 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
 
     /* Declare OpMode members. */
     private DcMotor leftFrontDrive, leftBackDrive, rightFrontDrive, rightBackDrive;
-    private DcMotor shooter;
+    private DcMotor shooter, shooter2;
     private CRServo leftFeeder, rightFeeder;
-
-
+    public Shooter s;
+    private DcMotor it;
     private final ElapsedTime runtime = new ElapsedTime(); // Servo Feed Time
     private final ElapsedTime rpmTimer = new ElapsedTime(); // RPM timer
 
@@ -80,7 +64,7 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
 
     private static final double TARGET_RPM = 2000; // Adjust to you shooter's speed
     private static final double RPM_TOLERANCE = 100; // +- 100 RPM is acceptable
-    static final double SHOOTER_LONG_POWER = 0.75; // Power for long shot
+    static final double SHOOTER_LONG_POWER = 0.9; // Power for long shot
 
     // static final double SHOOTER_SHORT_POWER = 0.5; // Power for short shot (if needed)
 
@@ -97,19 +81,24 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-
+        it = hardwareMap.get(DcMotor.class, "it");
         leftFrontDrive = hardwareMap.get(DcMotor.class, "fl");
         leftBackDrive = hardwareMap.get(DcMotor.class, "bl");
         rightFrontDrive = hardwareMap.get(DcMotor.class, "fr");
         rightBackDrive = hardwareMap.get(DcMotor.class, "br");
-        shooter = hardwareMap.get(DcMotor.class, "launcher");
-        rightFeeder = hardwareMap.get(CRServo.class, "right_feeder");
-        leftFeeder = hardwareMap.get(CRServo.class, "left_feeder");
-
-        shooter.setDirection(DcMotor.Direction.FORWARD);
-
-        rightFeeder.setDirection(DcMotorSimple.Direction.REVERSE);
-        leftFeeder.setDirection(DcMotorSimple.Direction.FORWARD);
+        shooter = hardwareMap.get(DcMotor.class, "sh");
+        shooter2 = hardwareMap.get(DcMotor.class, "sh2");
+        rightFeeder = hardwareMap.get(CRServo.class, "rightfeeder");
+        leftFeeder = hardwareMap.get(CRServo.class, "leftfeeder");
+        s = new Shooter(
+                hardwareMap.get(DcMotorEx.class, "sh"),
+                hardwareMap.get(DcMotorEx.class, "sh2"),
+                hardwareMap.get(DcMotorEx.class, "hood"),
+                hardwareMap.get(DcMotorEx.class, "fl"),
+                hardwareMap.get(DcMotorEx.class, "sh")
+        );
+        shooter.setDirection(DcMotor.Direction.REVERSE);
+        shooter2.setDirection(DcMotor.Direction.REVERSE);
 
         leftFrontDrive.setDirection(DcMotor.Direction.FORWARD);
         leftBackDrive.setDirection(DcMotor.Direction.REVERSE);
@@ -117,9 +106,6 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
         rightBackDrive.setDirection(DcMotor.Direction.REVERSE);
 
         // Configured shooter motor encoder
-        shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        shooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
         // Send telemetry message to signify robot waiting
         telemetry.addData("Status", " RPM Shooting - Initialized and Ready");
         telemetry.addData(">", "Press START to run");
@@ -127,55 +113,6 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
 
         // Wait for the game to start (driver presses START)
         waitForStart();
-
-        // Step 1: Drive forward for 3 seconds
-//        telemetry.addData("Status", "Step 1: Driving Forward");
-//        telemetry.update();
-//
-//        leftFrontDrive.setPower(DRIVE_SPEED);
-//        rightFrontDrive.setPower(DRIVE_SPEED);
-//        leftBackDrive.setPower(DRIVE_SPEED);
-//        rightBackDrive.setPower(DRIVE_SPEED);
-//
-//        runtime.reset();
-//        while (opModeIsActive() && (runtime.seconds() < 0.5)) {
-//            telemetry.addData("Path", "Leg 1: %4.1f S Elapsed", runtime.seconds());
-//            telemetry.update();
-//        }
-//
-//        // Step 2: Spin left for 1.3 seconds
-//        telemetry.addData("Status", "Step 2: Spinning Right");
-//        telemetry.update();
-//
-//        leftFrontDrive.setPower(-TURN_SPEED);
-//        rightFrontDrive.setPower(TURN_SPEED);
-//        leftBackDrive.setPower(-TURN_SPEED);
-//        rightBackDrive.setPower(TURN_SPEED);
-//
-//        runtime.reset();
-//        while (opModeIsActive() && (runtime.seconds() < 1.3)) {
-//            telemetry.addData("Path", "Leg 2: %4.1f S Elapsed", runtime.seconds());
-//            telemetry.update();
-//        }
-
-        // Step 3:  Drive Backward for 0.5 Seconds
-//        telemetry.addData("Status", "Step 3: Driving Backward");
-//        telemetry.update();
-//
-//        leftFrontDrive.setPower(-FORWARD_SPEED);
-//        rightFrontDrive.setPower(-REVERSE_SPEED);
-//        leftBackDrive.setPower(-FORWARD_SPEED);
-//        rightBackDrive.setPower(-REVERSE_SPEED);
-//
-//        runtime.reset();
-//        while (opModeIsActive() && (runtime.seconds() < 0.5)) {
-//            telemetry.addData("Path", "Leg 3: %4.1f S Elapsed", runtime.seconds());
-//
-//        }
-
-        // Step through each leg of the path, ensuring that the OpMode has not been stopped along the way.
-
-        // ===== AUTONOMOUS SEQUENCE =====
 
 
         // Step "1": STOP and prepare to shoot
@@ -191,14 +128,21 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
         telemetry.addData("Status", "Step 2: Say Hello to my LITTLE friend!");
         telemetry.update();
 
+
+        while(Math.abs(s.getHoodPosition() - 1500) > 100){
+            s.setTargetHoodPosition(1500);
+            s.updateHood();
+        }
         // Shoot 3 artifacts with RPM monitoring
         for (int i = 1; i <= 4; i++) {
+            it.setPower(-0.67);
             telemetry.addData("Status", "Shooting artifact " + i + " of 3");
             telemetry.update();
 
-            shooter.setPower(SHOOTER_LONG_POWER);  // Long shot power (same as teleop X button)
-            sleep(3500); // Short delay for initial acceleration before RPM calc
-            waitForTargetRPM();  // Wait for shooter to reach full speed (adjust as needed)
+            shooter2.setPower(SHOOTER_LONG_POWER);
+            shooter.setPower(SHOOTER_LONG_POWER);
+            sleep(1000); // Short delay for initial acceleration before RPM calc
+
 
             // Feed artifact once RPM is stable
             feedArtifact(i);
@@ -210,13 +154,15 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
 
         // Stop shooter after all shots
         shooter.setPower(0);
+        shooter2.setPower(0);
 
         telemetry.addData("Status", "All 3 shots complete!");
         telemetry.update();
         sleep(500);
 
 
-
+        s.setTargetHoodPosition(0);
+        s.updateHood();
         // Step "3": Drive forward for 1.0 seconds
         driveForward(1.0);
 
@@ -227,42 +173,8 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
         sleep(1000);
     }
 
-//
-//        // Step 7: Spin right for 1.3 seconds
-//        telemetry.addData("Status", "Step 7: Spinning Right");
-//        telemetry.update();
-//
-//        leftFrontDrive.setPower(TURN_SPEED);
-//        rightFrontDrive.setPower(-TURN_SPEED);
-//        leftBackDrive.setPower(TURN_SPEED);
-//        rightBackDrive.setPower(-TURN_SPEED);
-//
-//        runtime.reset();
-//        while (opModeIsActive() && (runtime.seconds() < 1.3)) {
-//            telemetry.addData("Path", "Leg 5: %4.1f S Elapsed", runtime.seconds());
-//            telemetry.update();
-//        }
-//
-//        // Step 8:  Drive Backward for 3.0 Seconds
-//        telemetry.addData("Status", "Step 8: Driving Backward");
-//        telemetry.update();
-//
-//        leftFrontDrive.setPower(-FORWARD_SPEED);
-//        rightFrontDrive.setPower(-REVERSE_SPEED);
-//        leftBackDrive.setPower(-FORWARD_SPEED);
-//        rightBackDrive.setPower(-REVERSE_SPEED);
-//
-//        runtime.reset();
-//        while (opModeIsActive() && (runtime.seconds() < 3.0)) {
-//            telemetry.addData("Path", "Leg 6: %4.1f S Elapsed", runtime.seconds());
-//
-//        }
 
 
-
-    /**
-     * Method to wait until shooter reaches target RPM before feeding
-     */
     private void waitForTargetRPM() {
         rpmTimer.reset();
         previousEncoderPosition = shooter.getCurrentPosition();
@@ -334,23 +246,9 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
         telemetry.update();
 
         rightFeeder.setPower(FEEDER_POWER);
-        leftFeeder.setPower(FEEDER_POWER);
+        leftFeeder.setPower(-FEEDER_POWER);
+        sleep(4000);
 
-        runtime.reset();
-        while (opModeIsActive() && (runtime.seconds() < FEEDING_DURATION)) {
-            // Continue monitoring RPM while feeding
-            currentRPM = calculateRPM();
-
-            telemetry.addData("Shot", shotNumber + " of 3");
-            telemetry.addData("Feeding", "%.1f / %.1f seconds",
-                    runtime.seconds(), FEEDING_DURATION);
-
-            telemetry.addData("Current RPM", "%.0f", currentRPM);
-            telemetry.update();
-            sleep(50);
-        }
-
-        // Stop feeders
         rightFeeder.setPower(0);
         leftFeeder.setPower(0);
 

@@ -52,6 +52,7 @@ public class Tele extends OpMode {
                 hardwareMap.get(DcMotorEx.class, "sh")
         );
 
+
         hoodTarget = shooter.getHoodPosition();
     }
 

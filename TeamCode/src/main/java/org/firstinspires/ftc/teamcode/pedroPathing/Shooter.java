@@ -28,7 +28,7 @@ public class Shooter {
     private double targetVelocity = 0;
 
     // Preset positions array
-    private double[] presetPositions = {0, 1000, 2000, 2500};
+    private double[] presetPositions = {250, 500, 750, 1000};
 
     public Shooter(DcMotorEx shooterMotor, DcMotorEx shooterMotor2, DcMotorEx hoodMotor, DcMotorEx flMotor, DcMotorEx br) {
         this.shooter = shooterMotor;
