@@ -53,9 +53,7 @@ public class Shooter {
         targetHoodPosition = target;
     }
 
-    public void setTargetVelocity(double target) {
-        targetVelocity = target;
-    }
+
 
     public double getTargetHoodPosition() {
         return targetHoodPosition;
@@ -65,14 +63,6 @@ public class Shooter {
         return flMotor.getCurrentPosition();
     }
 
-    public double getTargetVelocity() {
-        return targetVelocity;
-    }
-
-    public double getVelocity() {
-        // (ticks per second)
-        return brMotor.getVelocity();
-    }
 
     public void updateHood() {
         hPID.setPID(p, i, d);
@@ -80,16 +70,6 @@ public class Shooter {
         double totalPower = pidPower + feedforward;
         totalPower = Math.max(-1, Math.min(1, totalPower));
         hoodMotor.setPower(totalPower);
-    }
-
-    public void updateVelocity() {
-        vPID.setPID(vP, vI, vD);
-        double currentVelocity = getVelocity();
-        double pidPower = vPID.Calculate(targetVelocity, currentVelocity);
-        double totalPower = pidPower + vFeedforward;
-        totalPower = Math.max(-1, Math.min(1, totalPower));
-        shooter.setPower(totalPower);
-        shooter2.setPower(totalPower);
     }
 
     public void stopShooter() {

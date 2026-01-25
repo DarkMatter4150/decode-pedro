@@ -100,10 +100,10 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
         shooter.setDirection(DcMotor.Direction.REVERSE);
         shooter2.setDirection(DcMotor.Direction.REVERSE);
 
-        leftFrontDrive.setDirection(DcMotor.Direction.FORWARD);
-        leftBackDrive.setDirection(DcMotor.Direction.REVERSE);
-        rightFrontDrive.setDirection(DcMotor.Direction.FORWARD);
-        rightBackDrive.setDirection(DcMotor.Direction.REVERSE);
+        leftFrontDrive.setDirection(DcMotor.Direction.REVERSE);
+        leftBackDrive.setDirection(DcMotor.Direction.FORWARD);
+        rightFrontDrive.setDirection(DcMotor.Direction.REVERSE);
+        rightBackDrive.setDirection(DcMotor.Direction.FORWARD);
 
         // Configured shooter motor encoder
         // Send telemetry message to signify robot waiting
@@ -127,15 +127,17 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
         // Step "2": SHOOT (Long Shot Mode)
         telemetry.addData("Status", "Step 2: Say Hello to my LITTLE friend!");
         telemetry.update();
-
-
-        while(Math.abs(s.getHoodPosition() - 1500) > 100){
+        ElapsedTime t = new ElapsedTime();
+        t.reset();
+        while(t.seconds() < 3){
             s.setTargetHoodPosition(1500);
             s.updateHood();
         }
+
         // Shoot 3 artifacts with RPM monitoring
         for (int i = 1; i <= 4; i++) {
             it.setPower(-0.67);
+
             telemetry.addData("Status", "Shooting artifact " + i + " of 3");
             telemetry.update();
 
@@ -175,72 +177,12 @@ public class RobotAutoDriveByTime_Linear extends LinearOpMode {
 
 
 
-    private void waitForTargetRPM() {
-        rpmTimer.reset();
-        previousEncoderPosition = shooter.getCurrentPosition();
 
-        telemetry.addData("Status", "Spinning up shooter...");
-        telemetry.update();
-
-        while (opModeIsActive()) {
-            // Calculate RPM
-            currentRPM = calculateRPM();
-
-            telemetry.addData("Current RPM", "%.0f", currentRPM);
-            telemetry.addData("Target RPM", TARGET_RPM);
-            telemetry.addData("Status", currentRPM >= (TARGET_RPM - RPM_TOLERANCE) ?
-                    "READY TO FEED" : "Spinning up...");
-            telemetry.update();
-
-            // Exit when RPM is within tolerance
-            if (currentRPM >= (TARGET_RPM - RPM_TOLERANCE)) {
-                break;
-            }
-
-            // Safety timeout (max 5 seconds to reach speed)
-            if (rpmTimer.seconds() > 5.0) {
-                telemetry.addData("Warning", "RPM timeout - feeding anyway");
-                telemetry.update();
-                break;
-            }
-
-            sleep(50);  // Check every 50ms
-        }
-    }
 
     /**
      * Method to calculate current RPM of shooter wheel
      */
-    private double calculateRPM() {
-        // Get time elapsed since last calculation
-        double timeElapsed = rpmTimer.seconds();
 
-        // Safeguard against div-by-zero on first/short intervals
-        if (timeElapsed < MIN_TIME_ELAPSED) {
-            rpmTimer.reset();  // Reset and wait longer next time
-            return 0.0;
-        }
-
-        // Get current encoder position
-        int currentPosition = shooter.getCurrentPosition();
-
-        // Calculate ticks traveled
-        int ticksTravel = currentPosition - previousEncoderPosition;
-
-        // Calculate revolutions
-        double revolutions = ticksTravel / (TICKS_PER_REVOLUTION * GEAR_RATIO);
-        // Calculate RPM (revolutions per minute)
-        double rpm = (revolutions / timeElapsed) * 60.0;
-
-        // Update for next calculation
-        previousEncoderPosition = currentPosition;
-        rpmTimer.reset();
-
-        return Math.abs(rpm);  // Return absolute value
-    }
-    /**
-     * Method to feed a single artifact
-     */
     private void feedArtifact(int shotNumber) {
         telemetry.addData("Status", "FEEDING shot " + shotNumber);
         telemetry.update();
