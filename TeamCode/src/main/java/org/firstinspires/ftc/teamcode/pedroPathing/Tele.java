@@ -59,7 +59,7 @@ public class Tele extends OpMode {
     @Override
     public void loop() {
 
-
+        /*
         if (gamepad2.y) {
             shooter.setPos(0);  // Position 0
         } else if (gamepad2.x) {
@@ -83,6 +83,8 @@ public class Tele extends OpMode {
         shooter.i = I;
         shooter.d = D;
         shooter.feedforward = hoodFF;
+            */
+
         /*
         shooter.vP = vP;
         shooter.vI = vI;
@@ -90,16 +92,16 @@ public class Tele extends OpMode {
         shooter.vFeedforward = vFF;
         */
 
-        shooter.setTargetHoodPosition(hoodTarget);
+        //shooter.setTargetHoodPosition(hoodTarget);
         //shooter.setTargetVelocity(targetVelocity);
 
-        shooter.updateHood();
-        shooter.setShooterPower(Math.min(gamepad2.right_trigger * (12.0 / hardwareMap.voltageSensor.iterator().next().getVoltage()), 1.0));
+        //shooter.updateHood();
+        shooter.setShooterPower(Math.min(gamepad1.right_trigger * (12.0 / hardwareMap.voltageSensor.iterator().next().getVoltage()), 1.0));
 
         //shooter.updateVelocity();
         chassis.Drive(gamepad1);
         intake.Collect(gamepad1);
-        intake.Transfer(gamepad2);
+        intake.Transfer(gamepad1);
 
         // Send dashboard telemetry
         TelemetryPacket packet = new TelemetryPacket();

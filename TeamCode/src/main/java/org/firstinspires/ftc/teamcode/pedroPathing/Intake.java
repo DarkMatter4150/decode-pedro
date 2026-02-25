@@ -14,7 +14,13 @@ public class Intake {
         //todo, ensure directions are correct
     }
     public void Collect(Gamepad gamepad2){
-        intake.setPower(- gamepad2.right_trigger);
+        if(gamepad2.left_bumper){
+            intake.setPower(-1);
+
+        }else{
+            intake.setPower(0);
+        }
+
     }
     public void Transfer(Gamepad gamepad2){
 
